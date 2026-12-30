@@ -721,7 +721,7 @@
         },
         {
           id: 'topLeftPlum',
-          label: '左上の赤い梅の花',
+          label: '左上の梅の花',
           cx: 60,
           cy: 50,
           r: 36,
@@ -733,9 +733,14 @@
           label: '右下の梅の花',
           cx: 626,
           cy: 416,
-          r: 40,
+          r: 42,
           renderOriginal: (cx, cy) => drawPlum(cx, cy, 26, '#f28b82', '#a64c44', 5),
-          renderDiff:     (cx, cy) => drawPlum(cx, cy, 26, '#f59890', '#a64c44', 6)
+          renderDiff:     (cx, cy) => `
+            <g>
+              <path d="M ${cx - 8},${cy + 8} Q ${cx - 34},${cy - 2} ${cx - 38},${cy - 18} Q ${cx - 14},${cy - 18} ${cx - 8},${cy + 8} Z" fill="#9fc07f" stroke="#536b3f" stroke-width="1.4"/>
+              <path d="M ${cx + 8},${cy + 10} Q ${cx + 34},${cy + 4} ${cx + 38},${cy + 22} Q ${cx + 16},${cy + 26} ${cx + 8},${cy + 10} Z" fill="#9fc07f" stroke="#536b3f" stroke-width="1.4"/>
+              ${drawPlum(cx, cy, 26, '#fffdf7', '#7b6848', 5)}
+            </g>`
         }
       ];
 
