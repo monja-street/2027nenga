@@ -561,12 +561,12 @@
     </div>
   </div>
 
-  <!-- Share Fallback Modal (PC / Web Share API非対応環境向け) -->
+  <!-- Share Fallback Modal (PC / LINE内ブラウザ / Web Share API非対応環境向け) -->
   <div id="share-modal" class="modal-backdrop">
     <div class="card modal">
       <div style="font-size:28px;">📤</div>
       <h2 class="serif" style="font-size:20px;">SNSでシェア</h2>
-      <p>お使いの環境では共有画面を開けないため、送信先を選んでください。</p>
+      <p>送信先を選んでください（LINEで文言が入らない場合はコピーして貼り付けしてください）。</p>
       <div class="time-box" style="text-align:left; font-size:12.5px; white-space:pre-line;" id="share-preview"></div>
       <div class="modal-btns">
         <a id="share-line-link" class="btn-link btn-pine" style="padding:12px;" target="_blank" rel="noopener noreferrer">💬 LINEで送る</a>
@@ -1202,10 +1202,23 @@
         document.getElementById('share-modal').classList.add('show');
       }
 
+      function isLineInAppBrowser() {
+        return /\bLine\//i.test(navigator.userAgent || '');
+      }
+
       async function shareGame() {
         const payload = getSharePayload();
         const combined = `${payload.text}\n${payload.url}`;
         const isHttps = window.location.protocol === 'https:' || window.location.hostname === 'localhost';
+
+        // LINE内ブラウザは共有シートで文言が抜け落ちやすいため、選択モーダルを優先
+        if (isLineInAppBrowser()) {
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(combined).catch(() => {});
+          }
+          openShareModal(payload);
+          return;
+        }
 
         if (isHttps && navigator.share) {
           if (navigator.clipboard && window.isSecureContext) {
