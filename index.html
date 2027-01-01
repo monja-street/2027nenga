@@ -167,7 +167,7 @@
       margin-left: auto;
     }
 
-    button {
+    button, a.btn-link {
       font-family: inherit;
       cursor: pointer;
       border-radius: 12px;
@@ -180,9 +180,10 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
+      text-decoration: none;
     }
 
-    button:active {
+    button:active, a.btn-link:active {
       transform: scale(0.96);
     }
 
@@ -558,6 +559,22 @@
     </div>
   </div>
 
+  <!-- Share Fallback Modal (PC / Web Share API非対応環境向け) -->
+  <div id="share-modal" class="modal-backdrop">
+    <div class="card modal">
+      <div style="font-size:28px;">📤</div>
+      <h2 class="serif" style="font-size:20px;">SNSでシェア</h2>
+      <p>お使いの環境では共有画面を開けないため、送信先を選んでください。</p>
+      <div class="time-box" style="text-align:left; font-size:12.5px; white-space:pre-line;" id="share-preview"></div>
+      <div class="modal-btns">
+        <a id="share-line-link" class="btn-link btn-pine" style="padding:12px;" target="_blank" rel="noopener noreferrer">💬 LINEで送る</a>
+        <a id="share-x-link" class="btn-link btn-outline" style="padding:12px;" target="_blank" rel="noopener noreferrer">𝕏 Xで投稿する</a>
+        <button id="share-copy-btn" class="btn-vermilion" style="padding:12px;">📋 文章とURLをコピー</button>
+        <button id="share-close-btn" class="btn-outline" style="padding:9px; font-size:12px;">閉じる</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="toast">メッセージ</div>
 
@@ -597,8 +614,6 @@
       /* -----------------------------
          SINGLE SOURCE OF TRUTH:
          9 Difference Items
-         Every render, hint circle, red answer circle,
-         and hit test uses the EXACT same (cx, cy, r).
       ----------------------------- */
       const DIFF_ITEMS = [
         {
@@ -835,25 +850,19 @@
               </linearGradient>
             </defs>
 
-            <!-- Washi paper background -->
             <rect x="0" y="0" width="${SVG_W}" height="${SVG_H}" fill="url(#washi-${boardIdx})"/>
             <circle cx="140" cy="80" r="110" fill="#fbdcd6" opacity="0.35"/>
             <circle cx="670" cy="340" r="150" fill="#f9d8d0" opacity="0.30"/>
             <circle cx="380" cy="430" r="140" fill="#f8e3d6" opacity="0.35"/>
 
-            <!-- Rising sun (Diff item: sunRays) -->
             ${diffMap.sunRays}
 
-            <!-- Mount Fuji base -->
             <path d="M 555,220 Q 625,180 670,104 L 692,84 L 714,104 Q 758,180 800,210 L 800,245 L 555,245 Z" fill="#9ab4dc" stroke="#5b7299" stroke-width="1.5" stroke-linejoin="round"/>
-            <!-- Fuji snow cap (Diff item: fujiSnow) -->
             ${diffMap.fujiSnow}
 
-            <!-- Golden clouds top right -->
             <path d="M 650,42 h96 a10,10 0 0 1 0,20 h-38 a10,10 0 0 0 0,20 h78 a9,9 0 0 1 0,18 h-112 a10,10 0 0 1 0,-20 h26 a9,9 0 0 0 0,-18 h-52 a10,10 0 0 1 0,-20 z" fill="#ebd08a" opacity="0.72" stroke="#c99d42" stroke-width="1.2"/>
             <path d="M 480,144 h66 a8,8 0 0 1 0,16 h-42 a7,7 0 0 0 0,14 h32 a7,7 0 0 1 0,14 h-56 a8,8 0 0 1 0,-16 h16 a6,6 0 0 0 0,-12 h-16 a8,8 0 0 1 0,-16 z" fill="#fff5df" stroke="#d8b45c" stroke-width="1.2" opacity="0.92"/>
 
-            <!-- Layered Seigaiha wave background -->
             ${drawWave(80, 440, 74, '#e0c696', '#faf0e1')}
             ${drawWave(195, 445, 76, '#e2b8ac', '#fae7e1')}
             ${drawWave(46, 515, 86, '#e0c696', '#fbf2e3')}
@@ -867,7 +876,6 @@
             ${drawWave(510, 425, 68, '#d9a497', '#fae6e0')}
             ${drawWave(630, 435, 64, '#e0c696', '#fff5e6')}
 
-            <!-- Left golden clouds & decorative plums -->
             ${diffMap.topLeftPlum}
             ${drawPlum(300, 42, 18, '#f59890', '#b85a54', 5)}
             <path d="M -8,205 h92 a10,10 0 0 1 0,20 h-38 a9,9 0 0 0 0,18 h58 a9,9 0 0 1 0,18 h-112 z" fill="#ebd08a" opacity="0.72" stroke="#c99d42" stroke-width="1.2"/>
@@ -875,51 +883,37 @@
             <path d="M -8,410 h96 a10,10 0 0 1 0,20 h-32 a9,9 0 0 0 0,18 h64 a9,9 0 0 1 0,18 h-128 z" fill="#ebd08a" opacity="0.7" stroke="#c99d42" stroke-width="1.2"/>
             ${drawPlum(74, 486, 17, '#f59890', '#b85a54', 5)}
 
-            <!-- Calligraphy Title & Greeting -->
             <text x="58" y="138" class="serif" font-size="76" font-weight="700" fill="url(#titleGrad-${boardIdx})" letter-spacing="10">謹賀新年</text>
             <text x="186" y="196" text-anchor="middle" font-size="25" font-weight="700" fill="#5e3e37" letter-spacing="2">本年もどうぞ</text>
             <text x="186" y="229" text-anchor="middle" font-size="23" font-weight="700" fill="#5e3e37" letter-spacing="1.5">よろしくお願いいたします</text>
-            <!-- Gold brush stroke (Diff item: brushLine) -->
             ${diffMap.brushLine}
             <text x="104" y="305" font-size="42" font-weight="800" fill="#d45242" letter-spacing="2">2027年</text>
             <text x="114" y="340" font-size="23" font-weight="700" fill="#5e3e37" letter-spacing="1.5">令和9年 元旦</text>
-            <!-- Red square stamp "未" (Diff item: stamp) -->
             ${diffMap.stamp}
 
-            <!-- CUTE Pink Bear -->
             <g>
-              <!-- Ears (soft rounded with warm brown inner) -->
               <circle cx="424" cy="154" r="27" fill="#f2a79b" stroke="#8b5a4e" stroke-width="1.8"/>
               <circle cx="424" cy="156" r="14.5" fill="#d4a292" opacity="0.85"/>
               <circle cx="564" cy="158" r="27" fill="#f2a79b" stroke="#8b5a4e" stroke-width="1.8"/>
               <circle cx="564" cy="160" r="14.5" fill="#d4a292" opacity="0.85"/>
-              <!-- Rounded head -->
               <ellipse cx="492" cy="222" rx="88" ry="74" fill="#f2a79b" stroke="#8b5a4e" stroke-width="1.8"/>
-              <!-- Soft rosy cheeks -->
               <circle cx="436" cy="236" r="11" fill="#f7c4bc" opacity="0.72"/>
               <circle cx="548" cy="236" r="11" fill="#f7c4bc" opacity="0.72"/>
-              <!-- Fluffy cream muzzle -->
               <ellipse cx="492" cy="252" rx="42" ry="31" fill="#fff2e6" stroke="#dfc2b0" stroke-width="1.2"/>
-              <!-- Big shiny eyes with large white highlights -->
               <circle cx="458" cy="212" r="12.5" fill="#2b2121"/>
               <circle cx="453.5" cy="207.5" r="5" fill="#ffffff"/>
               <circle cx="463" cy="216.5" r="2.2" fill="#ffffff" opacity="0.9"/>
               <circle cx="526" cy="212" r="12.5" fill="#2b2121"/>
               <circle cx="521.5" cy="207.5" r="5" fill="#ffffff"/>
               <circle cx="531" cy="216.5" r="2.2" fill="#ffffff" opacity="0.9"/>
-              <!-- Cute round nose & tiny smile -->
               <ellipse cx="492" cy="244" rx="11.5" ry="8.5" fill="#3a2a2a"/>
               <ellipse cx="488.5" cy="241" rx="4" ry="2.2" fill="#ffffff" opacity="0.7"/>
               <path d="M 483,257 Q 492,265 501,257" fill="none" stroke="#8b5a4e" stroke-width="2.2" stroke-linecap="round"/>
-              <!-- Eyebrows (Diff item: bearBrows) -->
               ${diffMap.bearBrows}
-              <!-- Plump raised paw (Diff item: bearPaw) -->
               ${diffMap.bearPaw}
-              <!-- Resting left paw -->
               <ellipse cx="566" cy="316" rx="28" ry="22" fill="#f2a79b" stroke="#8b5a4e" stroke-width="1.8"/>
             </g>
 
-            <!-- Fluffy Smiling White Sheep -->
             <g>
               <path d="M 616,252 C 588,242 586,282 612,286 C 624,288 626,272 616,268" fill="none" stroke="#e6be6a" stroke-width="14" stroke-linecap="round"/>
               <path d="M 708,252 C 736,242 738,282 712,286 C 700,288 698,272 708,268" fill="none" stroke="#e6be6a" stroke-width="14" stroke-linecap="round"/>
@@ -927,24 +921,20 @@
               <ellipse cx="661" cy="282" rx="46" ry="38" fill="#fff5e8" stroke="#c9b19e" stroke-width="1.4"/>
               <circle cx="628" cy="292" r="7.5" fill="#f7c8c0" opacity="0.8"/>
               <circle cx="694" cy="292" r="7.5" fill="#f7c8c0" opacity="0.8"/>
-              <!-- Sheep eyes (Diff item: sheepEyes) -->
               ${diffMap.sheepEyes}
               <path d="M 650,294 Q 656,302 661,294 Q 666,302 672,294" fill="none" stroke="#8a5a52" stroke-width="2.6" stroke-linecap="round"/>
               <ellipse cx="634" cy="336" rx="14" ry="11" fill="#8c7260" stroke="#5a4538" stroke-width="1.5"/>
               <ellipse cx="688" cy="336" rx="14" ry="11" fill="#8c7260" stroke="#5a4538" stroke-width="1.5"/>
             </g>
 
-            <!-- Right plum blossoms & green leaves -->
             <path d="M 692,418 Q 716,386 738,392 Q 726,422 692,418 Z" fill="#a8c28c" stroke="#5b7346" stroke-width="1.3"/>
             <path d="M 730,432 Q 758,426 766,448 Q 740,456 730,432 Z" fill="#a8c28c" stroke="#5b7346" stroke-width="1.3"/>
             ${drawPlum(728, 224, 22, '#fff9ee', '#8b7755', 5)}
-            <!-- Right plum (Diff item: rightPlum) -->
             ${diffMap.rightPlum}
             ${drawPlum(736, 408, 25, '#f7aba2', '#a64c44', 5)}
             ${drawPlum(684, 466, 22, '#fff9ee', '#8b7755', 5)}
             ${drawPlum(358, 386, 24, '#fff9ee', '#8b7755', 5)}
 
-            <!-- Overlay layer for hints / found circles / crosses -->
             <g id="feedback-layer-${boardIdx}"></g>
           </svg>
         `;
@@ -961,7 +951,6 @@
         state.isCleared = false;
         state.elapsedSec = 0;
 
-        // Shuffle and pick 5 of 9 difference items
         const shuffled = [...DIFF_ITEMS].sort(() => Math.random() - 0.5);
         state.activeDiffIds = new Set(shuffled.slice(0, TOTAL_DIFFS).map(item => item.id));
 
@@ -969,7 +958,8 @@
         document.getElementById('board-wrap-1').innerHTML = buildCardSVG(true, 1);
 
         updateUI();
-        hideModal();
+        hideModal('clear-modal');
+        hideModal('share-modal');
         bindBoardEvents();
 
         state.startTime = Date.now();
@@ -1122,8 +1112,8 @@
         }, 420);
       }
 
-      function hideModal() {
-        document.getElementById('clear-modal').classList.remove('show');
+      function hideModal(id) {
+        document.getElementById(id).classList.remove('show');
       }
 
       /* -----------------------------
@@ -1139,6 +1129,18 @@
       }
 
       function copyFallback(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('クリップボードにコピーしました！');
+          }).catch(() => {
+            execCommandCopy(text);
+          });
+          return;
+        }
+        execCommandCopy(text);
+      }
+
+      function execCommandCopy(text) {
         const ta = document.createElement('textarea');
         ta.value = text;
         ta.style.position = 'fixed';
@@ -1154,16 +1156,53 @@
         document.body.removeChild(ta);
       }
 
-      function shareGame() {
-        const url = window.location.href;
+      function getSharePayload() {
+        const url = new URL(window.location.href);
+        const shareUrl = url.toString();
         const text = state.isCleared
           ? `【謹賀新年 2027】間違いさがし年賀状で5つの間違いを ${formatTime(state.elapsedSec)} で見つけました！遊ぶたびに問題が変わるよ🐑`
           : `【謹賀新年 2027】遊ぶたびに問題が変わる「間違いさがし年賀状」を送ります🐑 5つの間違いを見つけられるかな？`;
-        if (navigator.share) {
-          navigator.share({ title: '2027年 間違いさがし年賀状', text, url }).catch(() => {});
-        } else {
-          copyFallback(`${text}\n${url}`);
+        return { title: '2027年 間違いさがし年賀状', text, url: shareUrl };
+      }
+
+      function openShareModal(payload) {
+        const combined = `${payload.text}\n${payload.url}`;
+        const preview = document.getElementById('share-preview');
+        const lineLink = document.getElementById('share-line-link');
+        const xLink = document.getElementById('share-x-link');
+        const copyBtn = document.getElementById('share-copy-btn');
+
+        preview.textContent = combined;
+        lineLink.href = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(payload.url)}&text=${encodeURIComponent(payload.text)}`;
+        xLink.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(payload.text)}&url=${encodeURIComponent(payload.url)}`;
+
+        copyBtn.onclick = () => {
+          copyFallback(combined);
+        };
+
+        document.getElementById('share-modal').classList.add('show');
+      }
+
+      async function shareGame() {
+        const payload = getSharePayload();
+        const isHttps = window.location.protocol === 'https:' || window.location.hostname === 'localhost';
+
+        if (isHttps && navigator.share) {
+          const shareData = { title: payload.title, text: payload.text, url: payload.url };
+          if (!navigator.canShare || navigator.canShare(shareData)) {
+            try {
+              await navigator.share(shareData);
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') {
+                showToast('シェアをキャンセルしました');
+                return;
+              }
+            }
+          }
         }
+
+        openShareModal(payload);
       }
 
       /* -----------------------------
@@ -1217,10 +1256,17 @@
       document.getElementById('btn-answer').addEventListener('click', revealAnswers);
       document.getElementById('btn-replay').addEventListener('click', startNewGame);
       document.getElementById('modal-replay').addEventListener('click', startNewGame);
-      document.getElementById('modal-close').addEventListener('click', hideModal);
+      document.getElementById('modal-close').addEventListener('click', () => hideModal('clear-modal'));
       document.getElementById('btn-share').addEventListener('click', shareGame);
       document.getElementById('modal-share').addEventListener('click', shareGame);
-      document.getElementById('btn-copy').addEventListener('click', () => copyFallback(window.location.href));
+      document.getElementById('btn-copy').addEventListener('click', () => {
+        const payload = getSharePayload();
+        copyFallback(`${payload.text}\n${payload.url}`);
+      });
+      document.getElementById('share-close-btn').addEventListener('click', () => hideModal('share-modal'));
+      document.getElementById('share-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'share-modal') hideModal('share-modal');
+      });
       document.getElementById('btn-sound').addEventListener('click', (e) => {
         state.soundOn = !state.soundOn;
         e.currentTarget.textContent = state.soundOn ? '🔔 音ON' : '🔕 音OFF';
