@@ -1183,12 +1183,16 @@
         document.getElementById('share-modal').classList.add('show');
       }
 
-      async function shareGame() {
+async function shareGame() {
         const payload = getSharePayload();
         const isHttps = window.location.protocol === 'https:' || window.location.hostname === 'localhost';
 
         if (isHttps && navigator.share) {
-          const shareData = { title: payload.title, text: payload.text, url: payload.url };
+          // urlを別プロパティに分けず、textの中に文章＋URLをまとめて入れる
+          const shareData = {
+            title: payload.title,
+            text: `${payload.text}\n${payload.url}`
+          };
           if (!navigator.canShare || navigator.canShare(shareData)) {
             try {
               await navigator.share(shareData);
