@@ -587,7 +587,7 @@
         <div id="clear-time" class="t-val">00:00</div>
       </div>
       <div class="modal-btns">
-        <a id="modal-line-link" class="btn-link btn-pine" style="padding:12px;" target="_blank" rel="noopener noreferrer">💬 LINEで結果をシェア</a>
+        <button id="modal-line-link" type="button" class="btn-link btn-pine" style="padding:12px;">💬 LINEで結果をシェア</button>
         <button id="modal-share" class="btn-vermilion" style="padding:12px;">📤 結果をSNSでシェア</button>
         <button id="modal-replay" class="btn-outline" style="padding:12px;">🔄 別の問題で遊ぶ</button>
         <button id="modal-close" class="btn-outline" style="padding:9px; font-size:12px;">年賀状をじっくり見る</button>
@@ -1219,12 +1219,13 @@
 
       function getChromeIntentUrl() {
         const u = new URL(window.location.href);
+        const scheme = (u.protocol || 'https:').replace(':', '');
         const hostAndPath = `${u.host}${u.pathname}${u.search}${u.hash}`;
-        return `intent://${hostAndPath}#Intent;scheme=https;package=com.android.chrome;end`;
+        return `intent://${hostAndPath}#Intent;scheme=${scheme};package=com.android.chrome;end`;
       }
 
       function isLineInAppBrowser() {
-        return /\bLine\//i.test(navigator.userAgent || '');
+        return /\bLine\/|LIFF/i.test(navigator.userAgent || '');
       }
 
       function isAndroid() {
@@ -1239,10 +1240,8 @@
         const payload = getSharePayload();
         const lineUrl = getLineMsgUrl(payload);
         const footerLine = document.getElementById('footer-line-link');
-        const modalLine = document.getElementById('modal-line-link');
         const shareLine = document.getElementById('share-line-link');
         if (footerLine) footerLine.href = lineUrl;
-        if (modalLine) modalLine.href = lineUrl;
         if (shareLine) shareLine.href = lineUrl;
       }
 
@@ -1389,7 +1388,11 @@
         copyFallback(`${payload.text}\n${payload.url}`);
       });
       document.getElementById('footer-line-link').addEventListener('click', syncLineLinks);
-      document.getElementById('modal-line-link').addEventListener('click', syncLineLinks);
+      document.getElementById('modal-line-link').addEventListener('click', (e) => {
+        e.preventDefault();
+        hideModal('clear-modal');
+        shareGame();
+      });
       document.getElementById('share-close-btn').addEventListener('click', () => hideModal('share-modal'));
       document.getElementById('share-modal').addEventListener('click', (e) => {
         if (e.target.id === 'share-modal') hideModal('share-modal');
