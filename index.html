@@ -535,6 +535,7 @@
         ご家族やお友達にSNSで送って楽しんでもらってください。
       </div>
       <div class="footer-actions">
+        <a id="footer-line-link" class="btn-link btn-pine" target="_blank" rel="noopener noreferrer">💬 LINEで送る</a>
         <button id="btn-copy" class="btn-outline">🔗 URLをコピー</button>
         <button id="btn-share" class="btn-vermilion">📤 SNSでシェア</button>
       </div>
@@ -552,8 +553,9 @@
         <div id="clear-time" class="t-val">00:00</div>
       </div>
       <div class="modal-btns">
+        <a id="modal-line-link" class="btn-link btn-pine" style="padding:12px;" target="_blank" rel="noopener noreferrer">💬 LINEで結果をシェア</a>
         <button id="modal-share" class="btn-vermilion" style="padding:12px;">📤 結果をSNSでシェア</button>
-        <button id="modal-replay" class="btn-pine" style="padding:12px;">🔄 別の問題で遊ぶ</button>
+        <button id="modal-replay" class="btn-outline" style="padding:12px;">🔄 別の問題で遊ぶ</button>
         <button id="modal-close" class="btn-outline" style="padding:9px; font-size:12px;">年賀状をじっくり見る</button>
       </div>
     </div>
@@ -958,6 +960,7 @@
         document.getElementById('board-wrap-1').innerHTML = buildCardSVG(true, 1);
 
         updateUI();
+        syncLineLinks();
         hideModal('clear-modal');
         hideModal('share-modal');
         bindBoardEvents();
@@ -1107,6 +1110,7 @@
         soundClear();
         launchConfetti();
         document.getElementById('clear-time').textContent = formatTime(state.elapsedSec);
+        syncLineLinks();
         setTimeout(() => {
           document.getElementById('clear-modal').classList.add('show');
         }, 420);
@@ -1125,7 +1129,7 @@
         t.textContent = msg;
         t.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
       }
 
       function copyFallback(text) {
@@ -1165,6 +1169,21 @@
         return { title: '2027年 間違いさがし年賀状', text, url: shareUrl };
       }
 
+      function getLineShareUrl(payload) {
+        return `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(payload.url)}&text=${encodeURIComponent(payload.text)}`;
+      }
+
+      function syncLineLinks() {
+        const payload = getSharePayload();
+        const lineUrl = getLineShareUrl(payload);
+        const footerLine = document.getElementById('footer-line-link');
+        const modalLine = document.getElementById('modal-line-link');
+        const shareLine = document.getElementById('share-line-link');
+        if (footerLine) footerLine.href = lineUrl;
+        if (modalLine) modalLine.href = lineUrl;
+        if (shareLine) shareLine.href = lineUrl;
+      }
+
       function openShareModal(payload) {
         const combined = `${payload.text}\n${payload.url}`;
         const preview = document.getElementById('share-preview');
@@ -1173,7 +1192,7 @@
         const copyBtn = document.getElementById('share-copy-btn');
 
         preview.textContent = combined;
-        lineLink.href = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(payload.url)}&text=${encodeURIComponent(payload.text)}`;
+        lineLink.href = getLineShareUrl(payload);
         xLink.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(payload.text)}&url=${encodeURIComponent(payload.url)}`;
 
         copyBtn.onclick = () => {
@@ -1183,19 +1202,23 @@
         document.getElementById('share-modal').classList.add('show');
       }
 
-async function shareGame() {
+      async function shareGame() {
         const payload = getSharePayload();
+        const combined = `${payload.text}\n${payload.url}`;
         const isHttps = window.location.protocol === 'https:' || window.location.hostname === 'localhost';
 
         if (isHttps && navigator.share) {
-          // urlを別プロパティに分けず、textの中に文章＋URLをまとめて入れる
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(combined).catch(() => {});
+          }
           const shareData = {
             title: payload.title,
-            text: `${payload.text}\n${payload.url}`
+            text: combined
           };
           if (!navigator.canShare || navigator.canShare(shareData)) {
             try {
               await navigator.share(shareData);
+              showToast('文言を控えました（LINEで入らない場合は貼り付けしてください）');
               return;
             } catch (err) {
               if (err && err.name === 'AbortError') {
@@ -1267,6 +1290,8 @@ async function shareGame() {
         const payload = getSharePayload();
         copyFallback(`${payload.text}\n${payload.url}`);
       });
+      document.getElementById('footer-line-link').addEventListener('click', syncLineLinks);
+      document.getElementById('modal-line-link').addEventListener('click', syncLineLinks);
       document.getElementById('share-close-btn').addEventListener('click', () => hideModal('share-modal'));
       document.getElementById('share-modal').addEventListener('click', (e) => {
         if (e.target.id === 'share-modal') hideModal('share-modal');
