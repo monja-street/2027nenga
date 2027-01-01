@@ -167,7 +167,7 @@
       margin-left: auto;
     }
 
-    button, a.btn-link {
+    button {
       font-family: inherit;
       cursor: pointer;
       border-radius: 12px;
@@ -180,10 +180,9 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
-      text-decoration: none;
     }
 
-    button:active, a.btn-link:active {
+    button:active {
       transform: scale(0.96);
     }
 
@@ -384,7 +383,7 @@
 
     .modal {
       width: 100%;
-      max-width: 420px;
+      max-width: 410px;
       padding: 24px 20px;
       text-align: center;
       border: 2px solid var(--gold);
@@ -430,37 +429,29 @@
       color: var(--ink);
     }
 
-    .result-preview-img {
+    .share-textarea {
       width: 100%;
-      border-radius: 12px;
-      border: 1px solid #e6d7c1;
-      display: block;
-      margin: 10px 0;
-      background: #fffaf0;
-    }
-
-    .url-box {
-      width: 100%;
+      min-height: 108px;
       border-radius: 10px;
       border: 1px solid #d9cbb6;
       background: #fffdf9;
       color: var(--ink);
       font-family: inherit;
-      font-size: 12px;
-      padding: 9px 10px;
-      text-align: left;
-      word-break: break-all;
+      font-size: 12.5px;
+      line-height: 1.55;
+      padding: 10px;
+      resize: vertical;
     }
 
-    .guide-box {
+    .copy-guide {
       background: #eef4f0;
       border: 1px solid #c9dcd0;
       color: #2f4d39;
       border-radius: 10px;
       padding: 9px 12px;
-      font-size: 12.2px;
+      font-size: 12.5px;
       line-height: 1.5;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       text-align: left;
     }
 
@@ -468,7 +459,6 @@
       display: flex;
       flex-direction: column;
       gap: 9px;
-      margin-top: 10px;
     }
 
     /* Toast */
@@ -571,7 +561,7 @@
       </div>
       <div class="footer-actions">
         <button id="btn-copy" class="btn-outline" type="button">🔗 URLをコピー</button>
-        <button id="btn-share" class="btn-vermilion" type="button">🖼️ 結果画像とURLを共有</button>
+        <button id="btn-share" class="btn-vermilion" type="button">📤 SNS等で結果をシェア</button>
       </div>
     </footer>
   </div>
@@ -587,27 +577,25 @@
         <div id="clear-time" class="t-val">00:00</div>
       </div>
       <div class="modal-btns">
-        <button id="modal-share" class="btn-vermilion" type="button" style="padding:12px;">🖼️ 結果画像とURLを共有</button>
+        <button id="modal-share" class="btn-vermilion" type="button" style="padding:12px;">📤 SNS等で結果をシェア</button>
         <button id="modal-replay" class="btn-outline" type="button" style="padding:12px;">🔄 別の問題で遊ぶ</button>
         <button id="modal-close" class="btn-outline" type="button" style="padding:9px; font-size:12px;">年賀状をじっくり見る</button>
       </div>
     </div>
   </div>
 
-  <!-- Result Image Share Modal -->
+  <!-- Share / Clipboard Guide Modal -->
   <div id="share-modal" class="modal-backdrop">
     <div class="card modal">
-      <div style="font-size:28px;">🖼️</div>
-      <h2 class="serif" style="font-size:20px;">結果カード画像（ネタバレなし）</h2>
-      <div id="share-guide-box" class="guide-box">
-        URLをコピーしました。下の結果画像を保存し、LINEやSNS・メールで画像とURLを一緒に送ってください。
+      <div style="font-size:28px;">📋</div>
+      <h2 class="serif" style="font-size:20px;">結果をコピーしました</h2>
+      <div id="share-guide-text" class="copy-guide">
+        結果とURLを含めた文章をクリップボードにコピーしました。SNSやメールの入力欄に貼り付けて送信してください。
       </div>
-      <img id="result-preview-img" class="result-preview-img" alt="クリア結果カード" />
-      <div id="share-url-box" class="url-box"></div>
-      <div class="modal-btns">
-        <button id="share-native-img-btn" class="btn-vermilion" type="button" style="padding:12px; display:none;">📤 端末の共有シートで画像を送る</button>
-        <a id="download-img-link" class="btn-link btn-pine" style="padding:12px;" download="nenga-2027-result.png">⬇️ 結果画像を保存（PNG）</a>
-        <button id="share-copy-url-btn" class="btn-outline" type="button" style="padding:11px;">🔗 URLをもう一度コピー</button>
+      <textarea id="share-textarea" class="share-textarea" readonly aria-label="シェア用テキスト"></textarea>
+      <div class="modal-btns" style="margin-top:12px;">
+        <button id="share-copy-btn" class="btn-vermilion" type="button" style="padding:12px;">📋 もう一度コピーする</button>
+        <button id="share-sheet-btn" class="btn-outline" type="button" style="padding:11px; display:none;">📤 端末の共有メニューを開く</button>
         <button id="share-close-btn" class="btn-outline" type="button" style="padding:9px; font-size:12px;">閉じる</button>
       </div>
     </div>
@@ -1155,7 +1143,7 @@
       }
 
       /* -----------------------------
-         Toast / Clipboard / Result PNG
+         Toast / Clipboard / Share
       ----------------------------- */
       let toastTimer = null;
       function showToast(msg) {
@@ -1166,8 +1154,14 @@
         toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
       }
 
-      function getShareUrl() {
-        return new URL(window.location.href).toString();
+      function getSharePayload() {
+        const url = new URL(window.location.href);
+        const shareUrl = url.toString();
+        const text = state.isCleared
+          ? `【謹賀新年 2027】間違いさがし年賀状で5つの間違いを ${formatTime(state.elapsedSec)} で見つけました！遊ぶたびに問題が変わるよ🐑`
+          : `【謹賀新年 2027】遊ぶたびに問題が変わる「間違いさがし年賀状」を送ります🐑 5つの間違いを見つけられるかな？`;
+        const combined = `${text}\n${shareUrl}`;
+        return { title: '2027年 間違いさがし年賀状', text, url: shareUrl, combined };
       }
 
       async function copyTextToClipboard(text) {
@@ -1197,125 +1191,62 @@
         return /\bLine\/|LIFF/i.test(navigator.userAgent || '');
       }
 
-      function renderResultCardCanvas() {
-        const canvas = document.createElement('canvas');
-        canvas.width = 760;
-        canvas.height = 420;
-        const ctx = canvas.getContext('2d');
+      async function openShareGuideModal() {
+        const payload = getSharePayload();
+        const copied = await copyTextToClipboard(payload.combined);
 
-        const grad = ctx.createLinearGradient(0, 0, 760, 420);
-        grad.addColorStop(0, '#fff4f0');
-        grad.addColorStop(0.55, '#fffaf0');
-        grad.addColorStop(1, '#fceee6');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 760, 420);
+        const textarea = document.getElementById('share-textarea');
+        const guide = document.getElementById('share-guide-text');
+        const sheetBtn = document.getElementById('share-sheet-btn');
+        const copyBtn = document.getElementById('share-copy-btn');
 
-        const bar = ctx.createLinearGradient(0, 0, 760, 0);
-        bar.addColorStop(0, '#4f6f58');
-        bar.addColorStop(0.5, '#d45242');
-        bar.addColorStop(1, '#c99d42');
-        ctx.fillStyle = bar;
-        ctx.fillRect(0, 0, 760, 14);
+        textarea.value = payload.combined;
 
-        ctx.strokeStyle = '#c99d42';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(22, 26, 716, 372);
-
-        ctx.fillStyle = '#d45242';
-        ctx.font = 'bold 20px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('2027年 未年・ひつじ年', 380, 74);
-
-        ctx.fillStyle = '#3c2f2f';
-        ctx.font = 'bold 38px serif';
-        ctx.fillText('謹賀新年 間違いさがし年賀状', 380, 128);
-
-        ctx.fillStyle = '#faf3e6';
-        ctx.fillRect(120, 162, 520, 152);
-        ctx.strokeStyle = '#e6d7c1';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(120, 162, 520, 152);
-
-        const statusLabel = state.isCleared
-          ? '5/5 すべて発見！'
-          : `発見中：${state.foundIds.size}/${TOTAL_DIFFS}`;
-        ctx.fillStyle = '#4f6f58';
-        ctx.font = 'bold 24px sans-serif';
-        ctx.fillText(statusLabel, 380, 204);
-
-        ctx.fillStyle = '#d45242';
-        ctx.font = 'bold 64px monospace';
-        ctx.fillText(formatTime(state.elapsedSec), 380, 282);
-
-        ctx.fillStyle = '#776666';
-        ctx.font = '16px sans-serif';
-        ctx.fillText('※ネタバレ防止のため結果カードのみを表示しています', 380, 366);
-
-        return canvas;
-      }
-
-      async function openResultShareModal() {
-        const shareUrl = getShareUrl();
-        const copied = await copyTextToClipboard(shareUrl);
-        const canvas = renderResultCardCanvas();
-        const dataUrl = canvas.toDataURL('image/png');
-
-        const previewImg = document.getElementById('result-preview-img');
-        const downloadLink = document.getElementById('download-img-link');
-        const urlBox = document.getElementById('share-url-box');
-        const guideBox = document.getElementById('share-guide-box');
-        const nativeBtn = document.getElementById('share-native-img-btn');
-        const copyUrlBtn = document.getElementById('share-copy-url-btn');
-
-        previewImg.src = dataUrl;
-        downloadLink.href = dataUrl;
-        urlBox.textContent = shareUrl;
-
-        if (isLineInAppBrowser()) {
-          guideBox.innerHTML =
-            'LINE内ブラウザでは画像とURLの同時送信が制限されるため、<strong>URLをコピーしました</strong>。下の「結果画像を保存」から画像を保存し、トーク画面で画像とURLを一緒に送ってください。';
-          nativeBtn.style.display = 'none';
+        if (copied) {
+          guide.innerHTML = '結果とURLを含めた文章をクリップボードにコピーしました。<strong>SNSやメールの入力欄に貼り付けて送信してください。</strong>';
+          showToast('結果とURLをコピーしました！');
         } else {
-          guideBox.innerHTML = copied
-            ? 'URLをコピーしました。外部ブラウザの共有シートから画像を送るか、画像を保存してURLと一緒に送ってください。'
-            : '下のURLをコピーし、結果画像と一緒にSNSやメールで送ってください。';
-
-          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-          const file = blob ? new File([blob], 'nenga-2027-result.png', { type: 'image/png' }) : null;
-          const canShareFile =
-            file &&
-            (window.location.protocol === 'https:' || window.location.hostname === 'localhost') &&
-            typeof navigator.share === 'function' &&
-            typeof navigator.canShare === 'function' &&
-            navigator.canShare({ files: [file] });
-
-          if (canShareFile) {
-            nativeBtn.style.display = 'inline-flex';
-            nativeBtn.onclick = async () => {
-              try {
-                await navigator.share({
-                  title: '2027年 間違いさがし年賀状 結果',
-                  text: `クリアタイム ${formatTime(state.elapsedSec)} ${shareUrl}`,
-                  files: [file]
-                });
-                showToast('共有シートを開きました');
-              } catch (err) {
-                if (err && err.name !== 'AbortError') {
-                  showToast('画像保存とURLコピーをお試しください');
-                }
-              }
-            };
-          } else {
-            nativeBtn.style.display = 'none';
-          }
+          guide.innerHTML = '自動コピーできなかったため、下の文章を選択してコピーし、<strong>SNSやメールに貼り付けて送信してください。</strong>';
+          textarea.focus();
+          textarea.select();
+          showToast('文章を選択してコピーしてください');
         }
 
-        copyUrlBtn.onclick = async () => {
-          const ok = await copyTextToClipboard(shareUrl);
-          showToast(ok ? 'URLをコピーしました！' : 'URLをコピーできませんでした');
+        const canUseNativeShare =
+          !isLineInAppBrowser() &&
+          (window.location.protocol === 'https:' || window.location.hostname === 'localhost') &&
+          typeof navigator.share === 'function';
+
+        if (canUseNativeShare) {
+          sheetBtn.style.display = 'inline-flex';
+          sheetBtn.onclick = async () => {
+            try {
+              await navigator.share({
+                title: payload.title,
+                text: payload.combined
+              });
+              showToast('共有メニューを開きました');
+            } catch (err) {
+              if (err && err.name !== 'AbortError') {
+                showToast('コピーした文章を貼り付けてください');
+              }
+            }
+          };
+        } else {
+          sheetBtn.style.display = 'none';
+        }
+
+        copyBtn.onclick = async () => {
+          const ok = await copyTextToClipboard(textarea.value);
+          if (ok) {
+            showToast('クリップボードにコピーしました！');
+          } else {
+            textarea.focus();
+            textarea.select();
+            showToast('長押しまたはCtrl+Cでコピーしてください');
+          }
         };
 
-        showToast(copied ? 'URLをコピーしました！' : '結果カードを作成しました');
         hideModal('clear-modal');
         document.getElementById('share-modal').classList.add('show');
       }
@@ -1372,10 +1303,11 @@
       document.getElementById('btn-replay').addEventListener('click', startNewGame);
       document.getElementById('modal-replay').addEventListener('click', startNewGame);
       document.getElementById('modal-close').addEventListener('click', () => hideModal('clear-modal'));
-      document.getElementById('btn-share').addEventListener('click', openResultShareModal);
-      document.getElementById('modal-share').addEventListener('click', openResultShareModal);
+      document.getElementById('btn-share').addEventListener('click', openShareGuideModal);
+      document.getElementById('modal-share').addEventListener('click', openShareGuideModal);
       document.getElementById('btn-copy').addEventListener('click', async () => {
-        const ok = await copyTextToClipboard(getShareUrl());
+        const payload = getSharePayload();
+        const ok = await copyTextToClipboard(payload.url);
         showToast(ok ? 'URLをコピーしました！' : 'URLをコピーできませんでした');
       });
       document.getElementById('share-close-btn').addEventListener('click', () => hideModal('share-modal'));
