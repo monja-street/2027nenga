@@ -436,6 +436,40 @@
       gap: 9px;
     }
 
+    .note-box {
+      background: #fff4e8;
+      border: 1px solid #ebd1b5;
+      color: #7c4d21;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      margin-bottom: 10px;
+      text-align: left;
+      display: none;
+    }
+
+    .note-box.show {
+      display: block;
+    }
+
+    .browser-tip {
+      background: #eef4f0;
+      border: 1px solid #c9dcd0;
+      color: #2f4d39;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      margin-top: 2px;
+      text-align: left;
+      display: none;
+    }
+
+    .browser-tip.show {
+      display: block;
+    }
+
     /* Toast */
     .toast {
       position: fixed;
@@ -566,10 +600,19 @@
     <div class="card modal">
       <div style="font-size:28px;">📤</div>
       <h2 class="serif" style="font-size:20px;">SNSでシェア</h2>
-      <p>送信先を選んでください（LINEで文言が入らない場合はコピーして貼り付けしてください）。</p>
+      <div id="line-inapp-note" class="note-box">
+        📋 結果文言をクリップボードにコピーしました。<br>
+        下の「LINEトーク作成」で文言が入らない場合は、トーク欄で長押し→「貼り付け」をお試しください。
+      </div>
+      <p>送信先を選んでください。</p>
       <div class="time-box" style="text-align:left; font-size:12.5px; white-space:pre-line;" id="share-preview"></div>
       <div class="modal-btns">
-        <a id="share-line-link" class="btn-link btn-pine" style="padding:12px;" target="_blank" rel="noopener noreferrer">💬 LINEで送る</a>
+        <a id="share-line-link" class="btn-link btn-pine" style="padding:12px;" target="_blank" rel="noopener noreferrer">💬 LINEトーク作成（テキスト付き）</a>
+        <a id="share-chrome-link" class="btn-link btn-outline" style="padding:12px; display:none;">🌐 Chromeで開く</a>
+        <div id="ios-safari-tip" class="browser-tip">
+          🧭 <strong>iPhoneで外部ブラウザ（Safari）へ移す場合：</strong><br>
+          LINE画面の「…」や共有アイコンから「ブラウザで開く（Safari）」を選ぶと、通常の共有シートから送信できます。
+        </div>
         <a id="share-x-link" class="btn-link btn-outline" style="padding:12px;" target="_blank" rel="noopener noreferrer">𝕏 Xで投稿する</a>
         <button id="share-copy-btn" class="btn-vermilion" style="padding:12px;">📋 文章とURLをコピー</button>
         <button id="share-close-btn" class="btn-outline" style="padding:9px; font-size:12px;">閉じる</button>
@@ -1169,13 +1212,32 @@
         return { title: '2027年 間違いさがし年賀状', text, url: shareUrl };
       }
 
-      function getLineShareUrl(payload) {
-        return `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(payload.url)}&text=${encodeURIComponent(payload.text)}`;
+      function getLineMsgUrl(payload) {
+        const combined = `${payload.text}\n${payload.url}`;
+        return `https://line.me/R/msg/text/?${encodeURIComponent(combined)}`;
+      }
+
+      function getChromeIntentUrl() {
+        const u = new URL(window.location.href);
+        const hostAndPath = `${u.host}${u.pathname}${u.search}${u.hash}`;
+        return `intent://${hostAndPath}#Intent;scheme=https;package=com.android.chrome;end`;
+      }
+
+      function isLineInAppBrowser() {
+        return /\bLine\//i.test(navigator.userAgent || '');
+      }
+
+      function isAndroid() {
+        return /Android/i.test(navigator.userAgent || '');
+      }
+
+      function isIOS() {
+        return /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
       }
 
       function syncLineLinks() {
         const payload = getSharePayload();
-        const lineUrl = getLineShareUrl(payload);
+        const lineUrl = getLineMsgUrl(payload);
         const footerLine = document.getElementById('footer-line-link');
         const modalLine = document.getElementById('modal-line-link');
         const shareLine = document.getElementById('share-line-link');
@@ -1184,16 +1246,38 @@
         if (shareLine) shareLine.href = lineUrl;
       }
 
-      function openShareModal(payload) {
+      function openShareModal(payload, copied) {
         const combined = `${payload.text}\n${payload.url}`;
         const preview = document.getElementById('share-preview');
         const lineLink = document.getElementById('share-line-link');
+        const chromeLink = document.getElementById('share-chrome-link');
+        const iosTip = document.getElementById('ios-safari-tip');
         const xLink = document.getElementById('share-x-link');
         const copyBtn = document.getElementById('share-copy-btn');
+        const noteBox = document.getElementById('line-inapp-note');
 
         preview.textContent = combined;
-        lineLink.href = getLineShareUrl(payload);
+        lineLink.href = getLineMsgUrl(payload);
         xLink.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(payload.text)}&url=${encodeURIComponent(payload.url)}`;
+
+        const inLine = isLineInAppBrowser();
+        if (inLine && isAndroid()) {
+          chromeLink.href = getChromeIntentUrl();
+          chromeLink.style.display = 'inline-flex';
+          iosTip.classList.remove('show');
+        } else if (inLine && isIOS()) {
+          chromeLink.style.display = 'none';
+          iosTip.classList.add('show');
+        } else {
+          chromeLink.style.display = 'none';
+          iosTip.classList.remove('show');
+        }
+
+        if (copied || inLine) {
+          noteBox.classList.add('show');
+        } else {
+          noteBox.classList.remove('show');
+        }
 
         copyBtn.onclick = () => {
           copyFallback(combined);
@@ -1202,21 +1286,22 @@
         document.getElementById('share-modal').classList.add('show');
       }
 
-      function isLineInAppBrowser() {
-        return /\bLine\//i.test(navigator.userAgent || '');
-      }
-
       async function shareGame() {
         const payload = getSharePayload();
         const combined = `${payload.text}\n${payload.url}`;
         const isHttps = window.location.protocol === 'https:' || window.location.hostname === 'localhost';
 
-        // LINE内ブラウザは共有シートで文言が抜け落ちやすいため、選択モーダルを優先
+        // LINE内ブラウザは共有シートで文言が抜け落ちやすいため、コピー保険＋モーダルを優先
         if (isLineInAppBrowser()) {
+          let copied = false;
           if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(combined).catch(() => {});
+            try {
+              await navigator.clipboard.writeText(combined);
+              copied = true;
+              showToast('結果文言をコピーしました！');
+            } catch (e) {}
           }
-          openShareModal(payload);
+          openShareModal(payload, copied);
           return;
         }
 
@@ -1242,7 +1327,7 @@
           }
         }
 
-        openShareModal(payload);
+        openShareModal(payload, false);
       }
 
       /* -----------------------------
